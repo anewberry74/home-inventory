@@ -4,7 +4,6 @@ from fastapi import HTTPException, Depends, APIRouter
 from sqlmodel import select, Session
 import models
 from db_conn import get_session
-from util.ping_device import subnet_scan
 
 inventory_api = APIRouter()
 
@@ -79,26 +78,3 @@ def update_inventory_item(
     session.commit()
     session.refresh(db_inventory)
     return db_inventory
-
-
-# Update inventory item state (up or down)
-@inventory_api.patch(
-    "/inventory/api/{inventory_id}/state", response_model=models.InventoryItems
-)
-def update_inventory_item_state(
-    inventory_id: uuid.UUID, session: Session = Depends(get_session)
-):
-    # Get the inventory item
-    inventory = session.get(models.Inventory, inventory_id)
-    if inventory is None:
-        raise HTTPException(status_code=404, detail="Inventory not found")
-    # Get the IP address from the inventory item
-    ipaddr = inventory.ip
-    # Get the status of the device
-    status, ip_address = subnet_scan(ipaddr)
-    # Update the inventory item with the new state
-    inventory.state = status
-    session.add(inventory)
-    session.commit()
-    session.refresh(inventory)
-    return inventory
